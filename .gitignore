@@ -1,0 +1,70 @@
+# 添加 build 和系统文件到 .gitignore
+*.iml
+.gradle
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Android Studio
+*.iml
+.gradle
+.idea/
+local.properties
+.DS_Store
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.ap_
+*.aab
+
+# Gradle
+.gradle/
+
+# Local configuration
+local.properties
+
+# Log Files
+*.log
+build_output.txt
+
+# Local assistant settings
+.claude/
+
+# Android Profiler
+*.hprof
+
+# IntelliJ
+*.iml
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/gradle.xml
+.idea/assetWizardSettings.xml
+.idea/dictionaries
+.idea/libraries
+.idea/caches
+
+# Keystore files
+*.jks
+*.keystore
+
+# Google Services
+google-services.json
+
+# NDK
+obj/
+
+# Generated files
+bin/
+gen/
+out/
+release/
+
+# Signing files
+.signing/
