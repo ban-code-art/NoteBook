@@ -50,4 +50,14 @@ interface TodoDao {
 
     @Query("UPDATE todos SET is_completed = :isCompleted WHERE id = :id")
     suspend fun toggleComplete(id: Long, isCompleted: Boolean)
+
+    // ── 统计 ──
+    @Query("SELECT COUNT(*) FROM todos WHERE is_deleted = 0 AND is_completed = 0")
+    fun getActiveTodoCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM todos WHERE is_deleted = 0 AND is_completed = 1")
+    fun getCompletedTodoCount(): Flow<Int>
+
+    @Query("SELECT DISTINCT created_at FROM todos WHERE is_deleted = 0 ORDER BY created_at DESC")
+    suspend fun getAllActivityDates(): List<Long>
 }

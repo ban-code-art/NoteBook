@@ -7,14 +7,15 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.noteapp.data.entity.Document
 import com.example.noteapp.data.entity.Note
 import com.example.noteapp.data.entity.Notebook
 import com.example.noteapp.data.entity.Tag
 import com.example.noteapp.data.entity.Todo
 
 @Database(
-    entities = [Note::class, Todo::class, Tag::class, Notebook::class],
-    version = 3,
+    entities = [Note::class, Todo::class, Tag::class, Notebook::class, Document::class],
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -24,6 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun todoDao(): TodoDao
     abstract fun tagDao(): TagDao
     abstract fun notebookDao(): NotebookDao
+    abstract fun documentDao(): DocumentDao
 
     companion object {
         @Volatile
@@ -74,6 +76,26 @@ abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE documents (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        type TEXT NOT NULL,
+                        file_path TEXT NOT NULL DEFAULT '',
+                        content TEXT NOT NULL DEFAULT '',
+                        file_size INTEGER NOT NULL DEFAULT 0,
+                        notebook_id INTEGER NOT NULL DEFAULT 0,
+                        current_page INTEGER NOT NULL DEFAULT 0,
+                        total_pages INTEGER NOT NULL DEFAULT 0,
+                        created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    )
+                """)
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -81,7 +103,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "note_app.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                 INSTANCE = instance
                 instance

@@ -29,6 +29,16 @@ class TodoRepository(private val todoDao: TodoDao) {
 
     fun getDeletedTodos(): Flow<List<Todo>> = todoDao.getDeletedTodos()
 
-    suspend fun toggleComplete(id: Long, isCompleted: Boolean) =
+    suspend fun toggleComplete(id: Long, isCompleted: Boolean) {
+        android.util.Log.d("TodoRepository", "toggleComplete: id=$id, isCompleted=$isCompleted")
         todoDao.toggleComplete(id, isCompleted)
+        android.util.Log.d("TodoRepository", "toggleComplete DAO executed")
+    }
+
+    // ── 统计 ──
+    fun getActiveTodoCount(): Flow<Int> = todoDao.getActiveTodoCount()
+
+    fun getCompletedTodoCount(): Flow<Int> = todoDao.getCompletedTodoCount()
+
+    suspend fun getAllActivityDates(): List<Long> = todoDao.getAllActivityDates()
 }

@@ -155,45 +155,60 @@ fun NoteEditScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    if (editState.isSaved) {
-                        Text("已保存", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+            // ── 自定义顶栏（暖调编辑风格）──
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { viewModel.forceSave(); onNavigateBack() }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "返回",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                // 保存状态
+                if (editState.isSaved) {
+                    Text(
+                        "✓ 已保存",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
+                // 预览/编辑切换
+                IconButton(onClick = { isPreviewMode = !isPreviewMode }) {
+                    Icon(
+                        if (isPreviewMode) Icons.Default.Edit else Icons.Default.Visibility,
+                        contentDescription = if (isPreviewMode) "编辑" else "预览",
+                        tint = if (isPreviewMode) MaterialTheme.colorScheme.primary
+                               else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                // 更多菜单
+                Box {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "更多",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
                     }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { viewModel.forceSave(); onNavigateBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { isPreviewMode = !isPreviewMode }) {
-                        Icon(
-                            if (isPreviewMode) Icons.Default.Edit else Icons.Default.Visibility,
-                            contentDescription = if (isPreviewMode) "编辑" else "预览",
-                            tint = if (isPreviewMode) MaterialTheme.colorScheme.primary
-                                   else MaterialTheme.colorScheme.onSurfaceVariant
+                    DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("删除笔记") },
+                            onClick = { showMenu = false; showDeleteDialog = true },
+                            leadingIcon = {
+                                Icon(Icons.Default.Delete, contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error)
+                            }
                         )
                     }
-                    Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "更多")
-                        }
-                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("删除笔记") },
-                                onClick = { showMenu = false; showDeleteDialog = true },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Delete, contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error)
-                                }
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
+                }
+            }
         },
         bottomBar = {
             Column {
@@ -218,10 +233,11 @@ fun NoteEditScreen(
                         }
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), thickness = 0.5.dp)
                 Row(
                     modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     FormatButton(Icons.Default.FormatBold, "加粗") {
                         insertMarker(contentValue, "**") { contentValue = it; viewModel.updateContent(it.text) }
@@ -247,7 +263,7 @@ fun NoteEditScreen(
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)
         ) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             TextField(
                 value = titleValue,
                 onValueChange = { value ->
@@ -257,12 +273,16 @@ fun NoteEditScreen(
                 modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
                 placeholder = {
                     Text("无标题", style = MaterialTheme.typography.headlineSmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), fontWeight = FontWeight.Bold))
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f), fontWeight = FontWeight.Bold))
                 },
-                textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                textStyle = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                ),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    cursorColor = MaterialTheme.colorScheme.primary
                 ), singleLine = false, maxLines = 3
             )
 
@@ -331,12 +351,16 @@ fun NoteEditScreen(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     placeholder = {
                         Text("开始输入...", style = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)))
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)))
                     },
-                    textStyle = MaterialTheme.typography.bodyLarge,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+                    ),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent
+                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                        cursorColor = MaterialTheme.colorScheme.primary
                     )
                 )
             }
@@ -366,8 +390,17 @@ private fun FormatButton(
     label: String,
     onClick: () -> Unit
 ) {
-    IconButton(onClick = onClick, modifier = Modifier.padding(4.dp)) {
-        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .padding(3.dp)
+            .size(36.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+    ) {
+        Icon(icon, label,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+            modifier = Modifier.size(20.dp))
     }
 }
 

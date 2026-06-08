@@ -59,4 +59,11 @@ interface NoteDao {
 
     @Query("DELETE FROM notes WHERE notebook_id = :notebookId")
     suspend fun deleteNotesByNotebook(notebookId: Long)
+
+    // ── 统计 ──
+    @Query("SELECT COUNT(*) FROM notes WHERE is_deleted = 0")
+    fun getActiveNoteCount(): Flow<Int>
+
+    @Query("SELECT DISTINCT created_at FROM notes WHERE is_deleted = 0 ORDER BY created_at DESC")
+    suspend fun getAllActivityDates(): List<Long>
 }

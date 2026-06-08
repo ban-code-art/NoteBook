@@ -63,18 +63,18 @@ import androidx.compose.ui.unit.dp
 import com.example.noteapp.data.entity.Notebook
 import com.example.noteapp.data.entity.NotebookType
 
-// ── 封面颜色预设（10种）──
+// ── 封面颜色预设（10种暖调）──
 val notebookColors = listOf(
-    Color(0xFF1A73E8), // 蓝
-    Color(0xFFE53935), // 红
-    Color(0xFF43A047), // 绿
-    Color(0xFFFB8C00), // 橙
-    Color(0xFF8E24AA), // 紫
-    Color(0xFF00ACC1), // 青
-    Color(0xFFD81B60), // 粉
-    Color(0xFF6D4C41), // 棕
-    Color(0xFF546E7A), // 灰蓝
-    Color(0xFFFF7043)  // 珊瑚
+    Color(0xFF5B4F47), // 暖褐
+    Color(0xFFC85A4A), // 陶土
+    Color(0xFF6D9B7D), // 苔绿
+    Color(0xFF3D4F6B), // 靛青
+    Color(0xFFD4953A), // 琥珀
+    Color(0xFF8B5042), // 赭石
+    Color(0xFF4D6B5A), // 墨绿
+    Color(0xFF6B5E53), // 暖灰
+    Color(0xFF8B6D5A), // 驼色
+    Color(0xFF4A5568)  // 蓝灰
 )
 
 // ── 笔记本图标预设 ──
@@ -130,9 +130,9 @@ fun NotebookListScreen(
                 onClick = { viewModel.showNewSheet() },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(26.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "新建笔记本", modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.Add, contentDescription = "新建笔记本", modifier = Modifier.size(26.dp))
             }
         }
     ) { padding ->
@@ -140,8 +140,8 @@ fun NotebookListScreen(
             // ── 标题 ──
             Text(
                 text = "笔记本",
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)
             )
 
             if (listState.isLoading) {
@@ -232,52 +232,41 @@ private fun NotebookCard(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(16.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column {
             // ── 封面区域 ──
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(100.dp)
-                    .background(color)
-                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+                    .height(96.dp)
+                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                    .background(color),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon.selected,
                     contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = Color.White
+                    modifier = Modifier.size(36.dp),
+                    tint = Color.White.copy(alpha = 0.9f)
                 )
             }
 
             // ── 信息区域 ──
-            Column(modifier = Modifier.padding(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = notebook.name,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
+            Column(modifier = Modifier.padding(14.dp)) {
                 Text(
-                    text = if (notebook.type == NotebookType.DIARY) "日记本" else "笔记本",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    text = notebook.name,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = "$noteCount 篇笔记",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                 )
             }
         }

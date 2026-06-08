@@ -49,11 +49,13 @@ class TodoViewModel(private val repository: TodoRepository) : ViewModel() {
     private fun loadTodos() {
         viewModelScope.launch {
             repository.getActiveTodos().collect { active ->
+                android.util.Log.d("TodoViewModel", "Active todos updated: count=${active.size}, ids=${active.map { it.id to it.isCompleted }}")
                 _listState.update { it.copy(activeTodos = active) }
             }
         }
         viewModelScope.launch {
             repository.getCompletedTodos().collect { completed ->
+                android.util.Log.d("TodoViewModel", "Completed todos updated: count=${completed.size}, ids=${completed.map { it.id to it.isCompleted }}")
                 _listState.update { it.copy(completedTodos = completed, isLoading = false) }
             }
         }
@@ -63,30 +65,9 @@ class TodoViewModel(private val repository: TodoRepository) : ViewModel() {
 
     fun toggleComplete(todo: Todo) {
         viewModelScope.launch {
+            android.util.Log.d("TodoViewModel", "toggleComplete called: id=${todo.id}, current=${todo.isCompleted}, new=${!todo.isCompleted}")
             repository.toggleComplete(todo.id, !todo.isCompleted)
-
-            // 重复任务：完成时创建下一个实例
-            if (!todo.isCompleted && todo.repeatType > 0 && todo.dueDate != null) {
-                val nextDueDate = when (todo.repeatType) {
-                    1 -> todo.dueDate + 24 * 60 * 60 * 1000L      // 每天
-                    2 -> todo.dueDate + 7 * 24 * 60 * 60 * 1000L  // 每周
-                    3 -> {                                          // 每月
-                        val date = java.time.Instant.ofEpochMilli(todo.dueDate)
-                            .atZone(ZoneId.systemDefault()).toLocalDate()
-                        date.plusMonths(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    }
-                    else -> null
-                }
-                if (nextDueDate != null) {
-                    repository.insertTodo(
-                        todo.copy(
-                            id = 0,
-                            isCompleted = false,
-                            dueDate = nextDueDate
-                        )
-                    )
-                }
-            }
+            android.util.Log.d("TodoViewModel", "toggleComplete executed")
         }
     }
 

@@ -1,5 +1,7 @@
 package com.example.noteapp.ui.navigation
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -15,9 +17,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,12 +40,19 @@ import com.example.noteapp.ui.notebook.NotebookViewModel
 import com.example.noteapp.ui.note.NoteEditScreen
 import com.example.noteapp.ui.note.NoteListScreen
 import com.example.noteapp.ui.note.NoteViewModel
+import com.example.noteapp.ui.reader.DocumentReaderScreen
 import com.example.noteapp.ui.settings.SettingsScreen
+import com.example.noteapp.ui.settings.SettingsViewModel
 import com.example.noteapp.ui.settings.TagManagerScreen
 import com.example.noteapp.ui.settings.TrashScreen
 import com.example.noteapp.ui.todo.TodoEditSheet
 import com.example.noteapp.ui.todo.TodoListScreen
 import com.example.noteapp.ui.todo.TodoViewModel
+import com.example.noteapp.util.DocumentImporter
+import com.example.noteapp.util.FileTooLargeException
+import com.example.noteapp.util.UnsupportedFormatException
+import kotlinx.coroutines.launch
+import java.io.File
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -59,6 +70,9 @@ sealed class Screen(val route: String) {
     object Settings : Screen("settings")
     object TagManager : Screen("tag_manager")
     object Trash : Screen("trash")
+    object Reader : Screen("reader/{documentId}") {
+        fun createRoute(documentId: Long) = "reader/$documentId"
+    }
 }
 
 // ── 底部 Tab ──
@@ -88,9 +102,11 @@ fun AppNavigation(
     isDarkMode: Boolean,
     themeColorIndex: Int,
     fontSizeLevel: Int,
+    customColorHex: String?,
     onToggleDarkMode: () -> Unit,
     onThemeColorChange: (Int) -> Unit,
-    onFontSizeChange: (Int) -> Unit
+    onFontSizeChange: (Int) -> Unit,
+    onCustomColorChange: (String) -> Unit
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -99,6 +115,7 @@ fun AppNavigation(
 
     val context = LocalContext.current
     val app = context.applicationContext as NoteApp
+    val scope = rememberCoroutineScope()
 
     // ViewModels
     val notebookViewModel: NotebookViewModel = viewModel(
@@ -109,6 +126,9 @@ fun AppNavigation(
     )
     val todoViewModel: TodoViewModel = viewModel(
         factory = TodoViewModel.Factory(app.todoRepository)
+    )
+    val settingsViewModel: SettingsViewModel = viewModel(
+        factory = SettingsViewModel.Factory(app.noteRepository, app.todoRepository)
     )
 
     // 待办编辑弹窗状态
@@ -182,9 +202,53 @@ fun AppNavigation(
                     noteViewModel.setNotebookId(notebookId)
                 }
 
+                // 文档数据
+                val documents by app.documentRepository.getByNotebook(notebookId)
+                    .collectAsState(initial = emptyList())
+
+                // 文件选择器
+                val importScope = rememberCoroutineScope()
+                val filePickerLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    uri?.let {
+                        importScope.launch {
+                            try {
+                                DocumentImporter.importFile(app, it, notebookId, app.documentRepository)
+                            } catch (e: UnsupportedFormatException) {
+                                // Toast will be handled by caller
+                            } catch (e: FileTooLargeException) {
+                                // Toast will be handled by caller
+                            } catch (e: Exception) {
+                                // Toast will be handled by caller
+                            }
+                        }
+                    }
+                }
+
                 NoteListScreen(
                     viewModel = noteViewModel,
                     notebookName = notebookName,
+                    documents = documents,
+                    onImportDocument = {
+                        filePickerLauncher.launch(
+                            arrayOf(
+                                "text/plain",
+                                "text/markdown",
+                                "application/epub+zip",
+                                "application/pdf"
+                            )
+                        )
+                    },
+                    onDocumentClick = { docId ->
+                        navController.navigate(Screen.Reader.createRoute(docId))
+                    },
+                    onDeleteDocument = { doc ->
+                        importScope.launch {
+                            if (doc.filePath.isNotEmpty()) File(doc.filePath).delete()
+                            app.documentRepository.delete(doc)
+                        }
+                    },
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToEdit = { noteId ->
                         navController.navigate(Screen.NoteEdit.createRoute(noteId))
@@ -222,15 +286,18 @@ fun AppNavigation(
                     isDarkMode = isDarkMode,
                     themeColorIndex = themeColorIndex,
                     fontSizeLevel = fontSizeLevel,
+                    customColorHex = customColorHex,
                     onToggleDarkMode = onToggleDarkMode,
                     onThemeColorChange = onThemeColorChange,
                     onFontSizeChange = onFontSizeChange,
+                    onCustomColorChange = onCustomColorChange,
                     onNavigateToTagManager = {
                         navController.navigate(Screen.TagManager.route)
                     },
                     onNavigateToTrash = {
                         navController.navigate(Screen.Trash.route)
-                    }
+                    },
+                    settingsViewModel = settingsViewModel
                 )
             }
 
@@ -244,6 +311,19 @@ fun AppNavigation(
             // ── 回收站 ──
             composable(Screen.Trash.route) {
                 TrashScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            // ── 文档阅读器 ──
+            composable(
+                route = Screen.Reader.route,
+                arguments = listOf(navArgument("documentId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val documentId = backStackEntry.arguments?.getLong("documentId") ?: 0L
+                DocumentReaderScreen(
+                    documentId = documentId,
+                    documentRepo = app.documentRepository,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

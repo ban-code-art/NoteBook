@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +29,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.TextSnippet
+import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.NoteAlt
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -41,6 +47,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
@@ -59,21 +66,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.noteapp.NoteApp
+import com.example.noteapp.data.entity.Document
 import com.example.noteapp.data.entity.Note
 import com.example.noteapp.util.DateUtils
+import com.example.noteapp.util.formatFileSize
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun NoteListScreen(
     viewModel: NoteViewModel,
     notebookName: String? = null,
+    documents: List<Document> = emptyList(),
+    onImportDocument: () -> Unit = {},
+    onDocumentClick: (Long) -> Unit = {},
+    onDeleteDocument: (Document) -> Unit = {},
     onNavigateBack: (() -> Unit)? = null,
     onNavigateToEdit: (noteId: Long) -> Unit
 ) {
@@ -108,9 +125,9 @@ fun NoteListScreen(
                 },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(26.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "新建笔记", modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.Add, contentDescription = "新建笔记", modifier = Modifier.size(26.dp))
             }
         }
     ) { padding ->
@@ -138,7 +155,7 @@ fun NoteListScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("加载中...", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            } else if (listState.notes.isEmpty()) {
+            } else if (listState.notes.isEmpty() && documents.isEmpty()) {
                 EmptyState(
                     isSearching = listState.isSearchActive,
                     searchQuery = listState.searchQuery
@@ -148,6 +165,10 @@ fun NoteListScreen(
                     notes = listState.notes,
                     isSearchActive = listState.isSearchActive,
                     notebookName = notebookName,
+                    documents = documents,
+                    onImportDocument = onImportDocument,
+                    onDocumentClick = onDocumentClick,
+                    onDeleteDocument = onDeleteDocument,
                     onNavigateBack = onNavigateBack,
                     onNoteClick = { onNavigateToEdit(it.id) },
                     onTogglePin = { viewModel.togglePin(it) },
@@ -209,11 +230,11 @@ private fun SearchBar(
         onValueChange = onQueryChange,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        placeholder = { Text("搜索笔记...") },
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        placeholder = { Text("搜索笔记...", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)) },
         leadingIcon = {
             Icon(Icons.Default.Search, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
         },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -226,10 +247,13 @@ private fun SearchBar(
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+            cursorColor = MaterialTheme.colorScheme.primary,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(12.dp)
     )
 }
 
@@ -240,6 +264,10 @@ private fun NoteList(
     notes: List<Note>,
     isSearchActive: Boolean,
     notebookName: String? = null,
+    documents: List<Document> = emptyList(),
+    onImportDocument: () -> Unit = {},
+    onDocumentClick: (Long) -> Unit = {},
+    onDeleteDocument: (Document) -> Unit = {},
     onNavigateBack: (() -> Unit)? = null,
     onNoteClick: (Note) -> Unit,
     onTogglePin: (Note) -> Unit,
@@ -261,7 +289,7 @@ private fun NoteList(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = if (onNavigateBack != null) 4.dp else 20.dp, end = 8.dp, top = 16.dp, bottom = 4.dp),
+                    .padding(start = if (onNavigateBack != null) 4.dp else 20.dp, end = 8.dp, top = 20.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -276,7 +304,7 @@ private fun NoteList(
                 }
                 Text(
                     text = notebookName ?: "笔记",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
                 )
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onToggleSearch) {
@@ -286,9 +314,21 @@ private fun NoteList(
                         tint = if (isSearchActive)
                             MaterialTheme.colorScheme.primary
                         else
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
                 }
+            }
+        }
+
+        // ── 文档列表区（仅在笔记本内显示）──
+        if (onNavigateBack != null) {
+            item {
+                DocumentListSection(
+                    documents = documents,
+                    onImportClick = onImportDocument,
+                    onDocumentClick = onDocumentClick,
+                    onDeleteDocument = onDeleteDocument
+                )
             }
         }
 
@@ -296,27 +336,27 @@ private fun NoteList(
         if (pinnedNotes.isNotEmpty()) {
             item {
                 Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         Icons.Outlined.PushPin,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         "置顶",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
                         "${pinnedNotes.size}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                     )
                 }
             }
@@ -341,10 +381,9 @@ private fun NoteList(
             item {
                 Text(
                     text = dateLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
                 )
             }
             items(dateNotes, key = { it.id }) { note ->
@@ -366,7 +405,7 @@ private fun NoteList(
     }
 }
 
-// ── 笔记卡片 ──
+// ── 笔记卡片（暖调编辑风格）──
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun NoteCard(
@@ -395,9 +434,9 @@ private fun NoteCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.error)
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.85f))
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
@@ -406,108 +445,132 @@ private fun NoteCard(
         },
         enableDismissFromStartToEnd = false
     ) {
-        Card(
+        // 置顶卡片有左侧色条 + 浅底色
+        val primaryColor = MaterialTheme.colorScheme.primary
+        val pinnedMod = if (isPinned) {
+            Modifier
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                .padding(start = 3.dp)
+                .drawBehind {
+                    drawRect(
+                        color = primaryColor,
+                        topLeft = Offset(0f, size.height * 0.15f),
+                        size = Size(3.dp.toPx(), size.height * 0.7f),
+                    )
+                }
+        } else {
+            Modifier.background(MaterialTheme.colorScheme.surface)
+        }
+
+        val outlineColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isPinned)
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                else
-                    MaterialTheme.colorScheme.surface
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = if (isPinned) 2.dp else 1.dp),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Row(modifier = Modifier.padding(16.dp)) {
-                // ── 左侧色条 ──
-                if (isPinned) {
-                    Box(
-                        modifier = Modifier
-                            .width(3.dp)
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        MaterialTheme.colorScheme.primary,
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                                    )
-                                )
-                            )
+                .padding(horizontal = 16.dp, vertical = 0.dp)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .then(pinnedMod)
+                .padding(start = if (isPinned) 13.dp else 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
+                .drawBehind {
+                    drawLine(
+                        color = outlineColor,
+                        start = Offset(0f, size.height),
+                        end = Offset(size.width, size.height),
+                        strokeWidth = 0.5.dp.toPx()
                     )
-                    Spacer(Modifier.width(12.dp))
+                }
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // 标题行
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isPinned) {
+                            Icon(
+                                Icons.Outlined.PushPin,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        Text(
+                            text = note.title.ifBlank { "无标题" },
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (showDate) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = DateUtils.formatRelative(note.updatedAt),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    }
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    // 标题行
+                // 内容预览
+                if (note.content.isNotBlank()) {
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        text = stripMarkdown(note.content),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = MaterialTheme.typography.bodySmall.lineHeight
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // 底部：标签 + 时间
+                val tags = note.parsedTags()
+                if (tags.isNotEmpty() || !showDate) {
+                    Spacer(Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = note.title.ifBlank { "无标题" },
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (showDate) {
-                            Spacer(Modifier.width(8.dp))
+                        if (tags.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                tags.take(3).forEach { tag ->
+                                    Text(
+                                        tag,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                                if (tags.size > 3) {
+                                    Text(
+                                        "+${tags.size - 3}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                    )
+                                }
+                            }
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
+                        if (!showDate) {
                             Text(
                                 text = DateUtils.formatRelative(note.updatedAt),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                             )
                         }
-                    }
-
-                    // 内容预览
-                    if (note.content.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stripMarkdown(note.content),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
-                        )
-                    }
-
-                    // 标签
-                    val tags = note.parsedTags()
-                    if (tags.isNotEmpty()) {
-                        Spacer(Modifier.height(6.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            tags.take(3).forEach { tag ->
-                                Text(
-                                    tag,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                            if (tags.size > 3) {
-                                Text(
-                                    "+${tags.size - 3}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                )
-                            }
-                        }
-                    }
-
-                    // 时间
-                    if (!showDate) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = DateUtils.formatRelative(note.updatedAt),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        )
                     }
                 }
             }
@@ -566,6 +629,129 @@ private fun EmptyState(isSearching: Boolean, searchQuery: String) {
                     "点击右下角 + 开始记录第一条笔记",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                )
+            }
+        }
+    }
+}
+
+// ── 文档列表区 ──
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DocumentListSection(
+    documents: List<Document>,
+    onImportClick: () -> Unit,
+    onDocumentClick: (Long) -> Unit,
+    onDeleteDocument: (Document) -> Unit
+) {
+    var showDeleteDocDialog by remember { mutableStateOf<Document?>(null) }
+
+    showDeleteDocDialog?.let { doc ->
+        AlertDialog(
+            onDismissRequest = { showDeleteDocDialog = null },
+            title = { Text("删除文档") },
+            text = { Text("确定要删除「${doc.title}」吗？此操作不可撤销。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteDocument(doc)
+                    showDeleteDocDialog = null
+                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDocDialog = null }) { Text("取消") }
+            }
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "文档 (${documents.size})",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+            )
+            TextButton(onClick = onImportClick) {
+                Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("导入文件", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        documents.forEach { doc ->
+            DocumentCard(
+                doc = doc,
+                onClick = { onDocumentClick(doc.id) },
+                onLongClick = { showDeleteDocDialog = doc }
+            )
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DocumentCard(
+    doc: Document,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(14.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = when (doc.type) {
+                    com.example.noteapp.data.entity.DocType.MD -> Icons.Outlined.Description
+                    com.example.noteapp.data.entity.DocType.TXT -> Icons.Default.TextSnippet
+                    com.example.noteapp.data.entity.DocType.EPUB -> Icons.Outlined.AutoStories
+                    com.example.noteapp.data.entity.DocType.PDF -> Icons.Outlined.PictureAsPdf
+                },
+                contentDescription = doc.type.name,
+                modifier = Modifier.size(24.dp),
+                tint = when (doc.type) {
+                    com.example.noteapp.data.entity.DocType.MD -> MaterialTheme.colorScheme.primary
+                    com.example.noteapp.data.entity.DocType.TXT -> MaterialTheme.colorScheme.onSurfaceVariant
+                    com.example.noteapp.data.entity.DocType.EPUB -> MaterialTheme.colorScheme.error
+                    com.example.noteapp.data.entity.DocType.PDF -> MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                }
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = doc.title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = formatFileSize(doc.fileSize),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                )
+                Spacer(Modifier.height(5.dp))
+                val progress = if (doc.totalPages > 0) doc.currentPage.toFloat() / doc.totalPages else 0f
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(2.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.outline,
                 )
             }
         }

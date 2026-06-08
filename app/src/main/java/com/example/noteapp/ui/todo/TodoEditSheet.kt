@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,31 +66,31 @@ fun TodoEditSheet(
             onDismiss()
         },
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
         ) {
+            // ── 拖拽指示条 ──
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 8.dp, bottom = 16.dp)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+            )
             // ── 顶栏 ──
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    if (editState.editingTodo != null) "编辑待办" else "新建待办",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                IconButton(onClick = {
-                    viewModel.hideSheet()
-                    onDismiss()
-                }) {
-                    Icon(Icons.Default.Close, contentDescription = "关闭")
-                }
-            }
+            Text(
+                if (editState.editingTodo != null) "编辑待办" else "新建待办",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
             Spacer(Modifier.height(16.dp))
 
@@ -98,10 +99,16 @@ fun TodoEditSheet(
                 value = editState.title,
                 onValueChange = { viewModel.updateTitle(it) },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("输入待办内容...") },
+                placeholder = { Text("输入待办内容...",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)) },
                 singleLine = false,
                 maxLines = 3,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                colors = androidx.compose.material3.TextFieldDefaults.outlinedTextFieldColors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                )
             )
 
             Spacer(Modifier.height(20.dp))
@@ -109,8 +116,10 @@ fun TodoEditSheet(
             // ── 优先级选择 ──
             Text(
                 "优先级",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    fontWeight = FontWeight.SemiBold
+                )
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -149,7 +158,7 @@ fun TodoEditSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                     .clickable { showDatePicker = true }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -160,7 +169,7 @@ fun TodoEditSheet(
                         Icons.Default.CalendarToday,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
@@ -172,7 +181,7 @@ fun TodoEditSheet(
                         color = if (editState.dueDate != null)
                             MaterialTheme.colorScheme.onSurface
                         else
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                 }
                 if (editState.dueDate != null) {
@@ -183,8 +192,8 @@ fun TodoEditSheet(
                         Icon(
                             Icons.Default.Close,
                             contentDescription = "清除日期",
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         )
                     }
                 }
@@ -206,11 +215,17 @@ fun TodoEditSheet(
                     viewModel.saveTodo()
                     onDismiss()
                 },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                enabled = editState.title.isNotBlank()
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+                enabled = editState.title.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                )
             ) {
-                Text("确定")
+                Text("确定", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
             }
         }
     }
@@ -244,34 +259,49 @@ fun TodoEditSheet(
     }
 }
 
-// ── 优先级选择芯片 ──
+// ── 优先级选择按钮 ──
 @Composable
-private fun PriorityChip(
+private fun RowScope.PriorityChip(
     label: String,
     color: Color,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val bgColor = if (selected) color.copy(alpha = 0.12f) else Color.Transparent
-    val borderColor = if (selected) color else MaterialTheme.colorScheme.outline
-    val textColor = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant
+    val bgColor = when {
+        selected -> color.copy(alpha = 0.1f)
+        else -> MaterialTheme.colorScheme.background
+    }
+    val borderColor = when {
+        selected -> color
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+    }
+    val textColor = when {
+        selected -> color
+        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+    }
 
-    Row(
+    Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
-            .border(1.5.dp, borderColor, RoundedCornerShape(24.dp))
+            .weight(1f)
+            .clip(RoundedCornerShape(10.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(10.dp))
             .background(bgColor)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .background(color, CircleShape)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = textColor,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(color)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(label,
+                style = MaterialTheme.typography.labelLarge,
+                color = textColor,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+        }
     }
 }

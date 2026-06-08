@@ -2,6 +2,7 @@ package com.example.noteapp
 
 import android.app.Application
 import com.example.noteapp.data.db.AppDatabase
+import com.example.noteapp.data.repository.DocumentRepository
 import com.example.noteapp.data.repository.NoteRepository
 import com.example.noteapp.data.repository.NotebookRepository
 import com.example.noteapp.data.repository.TagRepository
@@ -33,7 +34,11 @@ class NoteApp : Application() {
     }
 
     val notebookRepository: NotebookRepository by lazy {
-        NotebookRepository(database.notebookDao(), database.noteDao())
+        NotebookRepository(database.notebookDao(), database.noteDao(), database.documentDao())
+    }
+
+    val documentRepository: DocumentRepository by lazy {
+        DocumentRepository(database.documentDao())
     }
 
     val preferencesManager: PreferencesManager by lazy {

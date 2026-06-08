@@ -31,23 +31,27 @@ class MainActivity : ComponentActivity() {
             var isDarkMode by remember { mutableStateOf(systemDarkMode) }
             var themeColorIndex by remember { mutableIntStateOf(0) }
             var fontSizeLevel by remember { mutableIntStateOf(1) }
+            var customColorHex by remember { mutableStateOf<String?>(null) }
 
             // 启动时从 DataStore 恢复偏好
             LaunchedEffect(Unit) {
                 isDarkMode = prefs.darkMode.first()
                 themeColorIndex = prefs.themeColorIndex.first()
                 fontSizeLevel = prefs.fontSizeLevel.first()
+                customColorHex = prefs.customColor.first()
             }
 
             NoteAppTheme(
                 darkTheme = isDarkMode,
                 themeColorIndex = themeColorIndex,
+                customColorHex = customColorHex,
                 fontSizeLevel = fontSizeLevel
             ) {
                 AppNavigation(
                     isDarkMode = isDarkMode,
                     themeColorIndex = themeColorIndex,
                     fontSizeLevel = fontSizeLevel,
+                    customColorHex = customColorHex,
                     onToggleDarkMode = {
                         isDarkMode = !isDarkMode
                         scope.launch { prefs.setDarkMode(isDarkMode) }
@@ -59,6 +63,10 @@ class MainActivity : ComponentActivity() {
                     onFontSizeChange = {
                         fontSizeLevel = it
                         scope.launch { prefs.setFontSizeLevel(it) }
+                    },
+                    onCustomColorChange = {
+                        customColorHex = it
+                        scope.launch { prefs.setCustomColor(it) }
                     }
                 )
             }

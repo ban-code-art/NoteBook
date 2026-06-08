@@ -34,4 +34,9 @@ class NoteRepository(private val noteDao: NoteDao) {
     fun getDeletedNotes(): Flow<List<Note>> = noteDao.getDeletedNotes()
 
     suspend fun togglePin(id: Long, isPinned: Boolean) = noteDao.togglePin(id, isPinned)
+
+    // ── 统计 ──
+    fun getActiveNoteCount(): Flow<Int> = noteDao.getActiveNoteCount()
+
+    suspend fun getAllActivityDates(): List<Long> = noteDao.getAllActivityDates()
 }

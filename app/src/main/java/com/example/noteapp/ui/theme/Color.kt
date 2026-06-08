@@ -3,7 +3,7 @@ package com.example.noteapp.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // ═══════════════════════════════════════════
-//  主题色预设
+//  主题色预设 — 暖调编辑美学
 // ═══════════════════════════════════════════
 data class ThemeColors(
     val label: String,
@@ -17,49 +17,103 @@ data class ThemeColors(
 
 val ThemePresets = listOf(
     ThemeColors(
-        label = "默认",
-        lightPrimary = Color(0xFF4F46E5),
-        lightPrimaryContainer = Color(0xFFE0E7FF),
-        lightOnPrimaryContainer = Color(0xFF1E1B4B),
-        darkPrimary = Color(0xFFA5B4FC),
-        darkPrimaryContainer = Color(0xFF3730A3),
-        darkOnPrimaryContainer = Color(0xFFE0E7FF)
+        label = "暖褐",
+        lightPrimary = Color(0xFF5B4F47),
+        lightPrimaryContainer = Color(0xFFEBE4DD),
+        lightOnPrimaryContainer = Color(0xFF2C2420),
+        darkPrimary = Color(0xFFC4B8AB),
+        darkPrimaryContainer = Color(0xFF3D352F),
+        darkOnPrimaryContainer = Color(0xFFEBE4DD)
     ),
     ThemeColors(
-        label = "海洋蓝",
-        lightPrimary = Color(0xFF0284C7),
-        lightPrimaryContainer = Color(0xFFE0F2FE),
-        lightOnPrimaryContainer = Color(0xFF0C4A6E),
-        darkPrimary = Color(0xFF38BDF8),
-        darkPrimaryContainer = Color(0xFF075985),
-        darkOnPrimaryContainer = Color(0xFFE0F2FE)
+        label = "靛青",
+        lightPrimary = Color(0xFF3D4F6B),
+        lightPrimaryContainer = Color(0xFFDEE5F0),
+        lightOnPrimaryContainer = Color(0xFF1A2433),
+        darkPrimary = Color(0xFFA3B8D8),
+        darkPrimaryContainer = Color(0xFF2A3547),
+        darkOnPrimaryContainer = Color(0xFFDEE5F0)
     ),
     ThemeColors(
-        label = "森林绿",
-        lightPrimary = Color(0xFF059669),
-        lightPrimaryContainer = Color(0xFFD1FAE5),
-        lightOnPrimaryContainer = Color(0xFF064E3B),
-        darkPrimary = Color(0xFF34D399),
-        darkPrimaryContainer = Color(0xFF065F46),
-        darkOnPrimaryContainer = Color(0xFFD1FAE5)
+        label = "苔绿",
+        lightPrimary = Color(0xFF4D6B5A),
+        lightPrimaryContainer = Color(0xFFD9EBE1),
+        lightOnPrimaryContainer = Color(0xFF1C2E23),
+        darkPrimary = Color(0xFFA3CCB3),
+        darkPrimaryContainer = Color(0xFF334A3C),
+        darkOnPrimaryContainer = Color(0xFFD9EBE1)
     ),
     ThemeColors(
-        label = "日落橙",
-        lightPrimary = Color(0xFFEA580C),
-        lightPrimaryContainer = Color(0xFFFFEDD5),
-        lightOnPrimaryContainer = Color(0xFF7C2D12),
-        darkPrimary = Color(0xFFFB923C),
-        darkPrimaryContainer = Color(0xFF9A3412),
-        darkOnPrimaryContainer = Color(0xFFFFEDD5)
+        label = "陶土",
+        lightPrimary = Color(0xFF8B5042),
+        lightPrimaryContainer = Color(0xFFF5E4DE),
+        lightOnPrimaryContainer = Color(0xFF3D1D16),
+        darkPrimary = Color(0xFFE0A99B),
+        darkPrimaryContainer = Color(0xFF5E332A),
+        darkOnPrimaryContainer = Color(0xFFF5E4DE)
     ),
     ThemeColors(
-        label = "樱花粉",
-        lightPrimary = Color(0xFFDB2777),
-        lightPrimaryContainer = Color(0xFFFCE7F3),
-        lightOnPrimaryContainer = Color(0xFF831843),
-        darkPrimary = Color(0xFFF472B6),
-        darkPrimaryContainer = Color(0xFF9D174D),
-        darkOnPrimaryContainer = Color(0xFFFCE7F3)
+        label = "暖灰",
+        lightPrimary = Color(0xFF6B5E53),
+        lightPrimaryContainer = Color(0xFFEDE5DD),
+        lightOnPrimaryContainer = Color(0xFF2C2420),
+        darkPrimary = Color(0xFFC4B8AB),
+        darkPrimaryContainer = Color(0xFF4A3F36),
+        darkOnPrimaryContainer = Color(0xFFEDE5DD)
+    ),
+    ThemeColors(
+        label = "玫瑰",
+        lightPrimary = Color(0xFF8B5B6B),
+        lightPrimaryContainer = Color(0xFFF0DDE5),
+        lightOnPrimaryContainer = Color(0xFF361F28),
+        darkPrimary = Color(0xFFE0B5C5),
+        darkPrimaryContainer = Color(0xFF583643),
+        darkOnPrimaryContainer = Color(0xFFF8E8F0)
+    ),
+    ThemeColors(
+        label = "橙辉",
+        lightPrimary = Color(0xFFB8762F),
+        lightPrimaryContainer = Color(0xFFFFE8D0),
+        lightOnPrimaryContainer = Color(0xFF3D2200),
+        darkPrimary = Color(0xFFFFCC95),
+        darkPrimaryContainer = Color(0xFF935B18),
+        darkOnPrimaryContainer = Color(0xFFFFE8D0)
+    ),
+    ThemeColors(
+        label = "青石",
+        lightPrimary = Color(0xFF3F6B72),
+        lightPrimaryContainer = Color(0xFFC4E8EF),
+        lightOnPrimaryContainer = Color(0xFF002022),
+        darkPrimary = Color(0xFFA8CCD2),
+        darkPrimaryContainer = Color(0xFF255159),
+        darkOnPrimaryContainer = Color(0xFFC4E8EF)
+    ),
+    ThemeColors(
+        label = "深紫",
+        lightPrimary = Color(0xFF6B5B8B),
+        lightPrimaryContainer = Color(0xFFE5DDF0),
+        lightOnPrimaryContainer = Color(0xFF281F38),
+        darkPrimary = Color(0xFFC5B5E0),
+        darkPrimaryContainer = Color(0xFF433658),
+        darkOnPrimaryContainer = Color(0xFFF0E8F8)
+    ),
+    ThemeColors(
+        label = "赤茶",
+        lightPrimary = Color(0xFFA0563F),
+        lightPrimaryContainer = Color(0xFFFFDDD4),
+        lightOnPrimaryContainer = Color(0xFF3A1505),
+        darkPrimary = Color(0xFFFFB5A0),
+        darkPrimaryContainer = Color(0xFF7F3526),
+        darkOnPrimaryContainer = Color(0xFFFFDDD4)
+    ),
+    ThemeColors(
+        label = "自定义",
+        lightPrimary = Color(0xFF5B4F47),  // 默认值，会被用户选择覆盖
+        lightPrimaryContainer = Color(0xFFEBE4DD),
+        lightOnPrimaryContainer = Color(0xFF2C2420),
+        darkPrimary = Color(0xFFC4B8AB),
+        darkPrimaryContainer = Color(0xFF3D352F),
+        darkOnPrimaryContainer = Color(0xFFEBE4DD)
     )
 )
 
@@ -68,40 +122,40 @@ fun ThemeColors.getPrimaryContainer(dark: Boolean) = if (dark) darkPrimaryContai
 fun ThemeColors.getOnPrimaryContainer(dark: Boolean) = if (dark) darkOnPrimaryContainer else lightOnPrimaryContainer
 
 // ═══════════════════════════════════════════
-//  浅色模式基础色
+//  浅色模式 — 暖调编辑色板
 // ═══════════════════════════════════════════
 val LightOnPrimary = Color(0xFFFFFFFF)
-val LightSecondary = Color(0xFF6B7280)
+val LightSecondary = Color(0xFF8B7E74)
 val LightOnSecondary = Color(0xFFFFFFFF)
-val LightBackground = Color(0xFFF3F4F6)
-val LightOnBackground = Color(0xFF111827)
+val LightBackground = Color(0xFFFBF9F6)
+val LightOnBackground = Color(0xFF2C2420)
 val LightSurface = Color(0xFFFFFFFF)
-val LightOnSurface = Color(0xFF111827)
-val LightSurfaceVariant = Color(0xFFE5E7EB)
-val LightOnSurfaceVariant = Color(0xFF6B7280)
-val LightError = Color(0xFFDC2626)
+val LightOnSurface = Color(0xFF2C2420)
+val LightSurfaceVariant = Color(0xFFF2EEE9)
+val LightOnSurfaceVariant = Color(0xFF8B7E74)
+val LightError = Color(0xFFC85A4A)
 val LightOnError = Color(0xFFFFFFFF)
-val LightOutline = Color(0xFFD1D5DB)
+val LightOutline = Color(0xFFE8E3DD)
 
 // ═══════════════════════════════════════════
-//  深色模式基础色
+//  深色模式 — 暖调暗色
 // ═══════════════════════════════════════════
-val DarkOnPrimary = Color(0xFF1E1B4B)
-val DarkSecondary = Color(0xFF9CA3AF)
-val DarkOnSecondary = Color(0xFF1F2937)
-val DarkBackground = Color(0xFF09090B)
-val DarkOnBackground = Color(0xFFF4F4F5)
-val DarkSurface = Color(0xFF18181B)
-val DarkOnSurface = Color(0xFFF4F4F5)
-val DarkSurfaceVariant = Color(0xFF27272A)
-val DarkOnSurfaceVariant = Color(0xFFA1A1AA)
-val DarkError = Color(0xFFFCA5A5)
-val DarkOnError = Color(0xFF450A0A)
-val DarkOutline = Color(0xFF3F3F46)
+val DarkOnPrimary = Color(0xFF2C2420)
+val DarkSecondary = Color(0xFFA99D94)
+val DarkOnSecondary = Color(0xFF2C2420)
+val DarkBackground = Color(0xFF1A1614)
+val DarkOnBackground = Color(0xFFF4EDE6)
+val DarkSurface = Color(0xFF2C2420)
+val DarkOnSurface = Color(0xFFF4EDE6)
+val DarkSurfaceVariant = Color(0xFF3D352F)
+val DarkOnSurfaceVariant = Color(0xFFB8AEA4)
+val DarkError = Color(0xFFE8A499)
+val DarkOnError = Color(0xFF3D1D16)
+val DarkOutline = Color(0xFF4A3F36)
 
 // ═══════════════════════════════════════════
 //  优先级色标
 // ═══════════════════════════════════════════
-val PriorityHigh = Color(0xFFEF4444)
-val PriorityMedium = Color(0xFFF59E0B)
-val PriorityLow = Color(0xFF10B981)
+val PriorityHigh = Color(0xFFC85A4A)
+val PriorityMedium = Color(0xFFD4953A)
+val PriorityLow = Color(0xFF6D9B7D)
